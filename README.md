@@ -6,6 +6,14 @@ Chrome 擴充（MV3）。在任何網頁的輸入框（textarea、contenteditabl
 - 橘色波浪線＝中國用語（視頻→影片、默認→預設），藍色虛線＝簡體字（这→這、质量→品質）。
 - 改字用 `insertText`，網站的編輯器收得到，Ctrl/⌘+Z 可復原；改完游標回到原本打字的地方。
 
+## 安裝
+
+1. 下載這個 repo（綠色 Code 按鈕 → Download ZIP，解壓縮），或 `git clone`。
+2. Chrome 開 `chrome://extensions`，打開右上角「開發人員模式」。
+3. 按「載入未封裝項目」，選這個資料夾。
+
+Chrome 線上應用程式商店版本審核中，上架後會放連結。
+
 ## 安裝（開發版）
 
 `chrome://extensions` → 開「開發人員模式」→「載入未封裝項目」→ 選這個資料夾。
@@ -34,3 +42,7 @@ e2e 用 `~/ig-get/node_modules/playwright-core`（或設 `PW`）和 `~/Library/C
 - `src/content.js`：劃線（contenteditable 用 CSS Custom Highlight API；textarea 疊透明鏡像）、建議卡、徽章、改字
 - `src/popup.*`：本頁統計、整段一鍵改、設定
 - 設計稿：https://claude.ai/artifact/MBjKLHGe2MQj3QdpDd532s
+
+## 授權
+
+MIT。詞庫來自 OpenCC（Apache-2.0，`data/opencc/LICENSE`）。
