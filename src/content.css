@@ -1,0 +1,5 @@
+::highlight(twwp-tw) { text-decoration: underline wavy #C2410C; text-decoration-thickness: 1.5px; }
+::highlight(twwp-cn) { text-decoration: underline dashed #1D4ED8; text-decoration-thickness: 2px; }
+.twwp-mirror { position: fixed !important; z-index: 2147483645 !important; margin: 0 !important; overflow: hidden !important; pointer-events: none !important; color: transparent !important; background: transparent !important; border-style: solid !important; border-color: transparent !important; white-space: pre-wrap; overflow-wrap: break-word; }
+.twwp-mirror .twwp-tw { text-decoration: underline wavy #C2410C !important; text-decoration-thickness: 1.5px !important; text-underline-offset: 3px; }
+.twwp-mirror .twwp-cn { text-decoration: underline dashed #1D4ED8 !important; text-decoration-thickness: 2px !important; text-underline-offset: 3px; }

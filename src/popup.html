@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<title>繁中糾察隊</title>
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+<main id="main">
+  <header>
+    <div class="brand"><span class="logo">糾</span><span>繁中糾察隊</span></div>
+    <label class="switch">本站檢查<input type="checkbox" id="on" checked></label>
+  </header>
+  <section class="stats">
+    <div class="muted" id="host">這一頁</div>
+    <div class="big"><span id="count">0</span><span class="muted">個要改</span></div>
+    <div class="chips"><span class="chip tw"><b id="nTw">0</b>　中國用語</span><span class="chip cn"><b id="nCn">0</b>　簡體字</span></div>
+  </section>
+  <ul id="list"></ul>
+  <div id="empty" class="empty" hidden>這頁都是台灣用語了</div>
+  <div id="off" class="empty muted" hidden>這個網站在白名單，不檢查</div>
+  <div id="na" class="empty muted" hidden>這一頁不能檢查（瀏覽器內建頁面）</div>
+  <footer>
+    <button id="fixAll" class="primary">整段一鍵改（<span id="count2">0</span>）</button>
+    <div class="foot"><span>全部本機比對，不外傳</span><button class="linkbtn" id="toSettings">設定</button></div>
+  </footer>
+</main>
+<main id="settings" hidden>
+  <header class="sub"><button class="back" id="back" aria-label="返回"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><span>設定</span></header>
+  <div class="scroll">
+    <section>
+      <h2>要抓什麼</h2>
+      <label class="opt">中國用語（視頻、質量、默認…）<input type="checkbox" id="optTw"></label>
+      <label class="opt">簡體字（这、么、质…）<input type="checkbox" id="optCn"></label>
+    </section>
+    <section>
+      <h2>白名單網站<span class="muted">　這些網站不檢查</span></h2>
+      <ul id="sites" class="pills"></ul>
+      <form id="addSite" class="add"><label class="sr" for="site">新增網站</label><input id="site" placeholder="例如 docs.google.com"><button>加入</button></form>
+    </section>
+    <section>
+      <h2>自訂詞<span class="muted">　蓋過內建詞庫</span></h2>
+      <ul id="words" class="pills"></ul>
+      <form id="addWord" class="add"><label class="sr" for="wFrom">要抓的詞</label><input id="wFrom" placeholder="抓" class="short"><span class="muted" aria-hidden="true">→</span><label class="sr" for="wTo">改成</label><input id="wTo" placeholder="改成（留空＝不要抓）"><button>加入</button></form>
+    </section>
+  </div>
+  <footer class="credit">詞庫：OpenCC 台灣詞彙（Apache-2.0）＋自訂詞。全部在本機比對。</footer>
+</main>
+<script src="popup.js"></script>
+</body>
+</html>
