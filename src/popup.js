@@ -1,10 +1,13 @@
 const $ = (id) => document.getElementById(id);
-const DEFAULTS = { optTw: true, optCn: true, sites: [], words: {} };
+const DEFAULTS = { optTw: true, optCn: true, words: {} };
 let tab = null;
-let host = '';
+let site = null; // 這個分頁的網域授權樣式，例如 https://mail.google.com/*；瀏覽器內建頁面是 null
 
 const send = (msg) => new Promise((ok) => chrome.tabs.sendMessage(tab.id, msg, { frameId: 0 }, (r) => ok(chrome.runtime.lastError ? null : r)));
 // shortcut: 只問主頁框，iframe 裡的編輯器有劃線但不算進這裡的統計
+const patternOf = (url) => { try { const u = new URL(url); return /^https?:$/.test(u.protocol) ? `${u.protocol}//${u.hostname}/*` : null; } catch { return null; } };
+const hostOf = (p) => p.replace(/^https?:\/\//, '').replace(/\/\*$/, '');
+const granted = (p) => chrome.permissions.contains({ origins: [p] });
 
 function li(...kids) {
   const el = document.createElement('li');
@@ -18,17 +21,16 @@ function node(tag, cls, text) {
   return el;
 }
 
-function render(r) {
+function render(r, on = true) {
   const items = r ? r.items : [];
-  if (r) host = r.host;
-  const show = (id, on) => ($(id).hidden = !on);
-  show('na', !r);
-  show('off', r && !r.enabled);
-  show('empty', r && r.enabled && !items.length);
+  const show = (id, v) => ($(id).hidden = !v);
+  show('na', !site);
+  show('off', site && !on);
+  show('empty', on && r && !items.length);
   show('list', items.length > 0);
-  $('on').disabled = !r;
-  $('on').checked = !r || r.enabled;
-  $('host').textContent = r ? `${r.host} 這一頁` : '這一頁';
+  $('on').disabled = !site;
+  $('on').checked = !!site && on;
+  $('host').textContent = site ? `${hostOf(site)} 這一頁` : '這一頁';
   $('count').textContent = $('count2').textContent = items.length;
   $('nTw').textContent = items.filter((i) => i.kind === 'tw').length;
   $('nCn').textContent = items.filter((i) => i.kind === 'cn').length;
@@ -41,16 +43,28 @@ function render(r) {
 }
 
 async function refresh() {
-  render(await send({ type: 'stats' }));
+  if (!site || !(await granted(site))) return render(null, false);
+  let r = await send({ type: 'stats' });
+  if (!r) {
+    // 授權前就開著的分頁還沒有 content script：補注入一次
+    const target = { tabId: tab.id, allFrames: true };
+    await chrome.scripting.insertCSS({ target, files: ['src/content.css'] }).catch(() => {});
+    await chrome.scripting.executeScript({ target, files: ['src/dict.js', 'src/matcher.js', 'src/content.js'] }).catch(() => {});
+    r = await send({ type: 'stats' });
+  }
+  render(r);
 }
 
 $('fixAll').onclick = async () => render(await send({ type: 'fixAll' }));
+// 本站檢查＝這個網域的授權：打開跳 Chrome 的授權視窗，關掉就收回授權
 $('on').onchange = async () => {
-  const o = await chrome.storage.sync.get(DEFAULTS);
-  const sites = o.sites.filter((s) => s !== host);
-  if (!$('on').checked) sites.push(host);
-  await chrome.storage.sync.set({ sites });
-  setTimeout(refresh, 100);
+  if ($('on').checked) {
+    await chrome.permissions.request({ origins: [site] }).catch(() => false);
+  } else {
+    await send({ type: 'off' });
+    await chrome.permissions.remove({ origins: [site] }).catch(() => false);
+  }
+  setTimeout(refresh, 300);
 };
 
 // ---- 設定 ----
@@ -61,11 +75,14 @@ async function drawSettings() {
   const o = await chrome.storage.sync.get(DEFAULTS);
   $('optTw').checked = o.optTw;
   $('optCn').checked = o.optCn;
-  $('sites').replaceChildren(...o.sites.map((s) => {
+  const { origins = [] } = await chrome.permissions.getAll();
+  const sites = origins.filter((p) => /^https?:/.test(p));
+  $('noSites').hidden = sites.length > 0;
+  $('sites').replaceChildren(...sites.map((p) => {
     const x = node('button', 'x', '×');
-    x.setAttribute('aria-label', '移除 ' + s);
-    x.onclick = () => save({ sites: o.sites.filter((t) => t !== s) });
-    return li(node('span', '', s), x);
+    x.setAttribute('aria-label', '移除 ' + hostOf(p));
+    x.onclick = async () => { if (p === site) await send({ type: 'off' }); await chrome.permissions.remove({ origins: [p] }).catch(() => false); drawSettings(); };
+    return li(node('span', '', hostOf(p)), x);
   }));
   $('words').replaceChildren(...Object.entries(o.words).map(([from, to]) => {
     const x = node('button', 'x', '×');
@@ -83,11 +100,11 @@ $('optCn').onchange = () => save({ optCn: $('optCn').checked });
 $('addSite').onsubmit = async (e) => {
   e.preventDefault();
   // 貼整個網址也行，只留網域
-  const v = $('site').value.trim().replace(/^https?:\/\//, '').split('/')[0].toLowerCase();
-  if (!v) return;
-  const o = await chrome.storage.sync.get(DEFAULTS);
+  const v = $('site').value.trim().replace(/^https?:\/\//, '').split(/[/:]/)[0].toLowerCase();
+  if (!/^[a-z0-9.-]+$/.test(v)) return;
   $('site').value = '';
-  if (!o.sites.includes(v)) save({ sites: [...o.sites, v] });
+  await chrome.permissions.request({ origins: [`https://${v}/*`] }).catch(() => false);
+  drawSettings();
 };
 $('addWord').onsubmit = async (e) => {
   e.preventDefault();
@@ -101,5 +118,6 @@ $('addWord').onsubmit = async (e) => {
 
 chrome.tabs.query({ active: true, currentWindow: true }, ([t]) => {
   tab = t;
+  site = patternOf(t && t.url); // 按工具列圖示開 popup 時 activeTab 讓這裡讀得到網址
   refresh();
 });

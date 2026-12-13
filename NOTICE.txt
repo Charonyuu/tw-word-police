@@ -1,0 +1,12 @@
+繁中糾察隊 (tw-word-police) — 第三方授權聲明 / Third-party notices
+
+src/dict.js 的詞庫由 OpenCC 的 TWPhrases.txt、STCharacters.txt、TWVariants.txt
+轉換、篩選後產生，並加入本專案自行整理的詞（data/extra.txt），排除部分台灣常用詞（data/allow.txt）。
+
+The word lists in src/dict.js are derived (converted and filtered) from OpenCC's
+TWPhrases.txt, STCharacters.txt and TWVariants.txt, plus words added by this project.
+
+OpenCC — Open Chinese Convert
+Copyright (c) Carbo Kuo (BYVoid) and OpenCC contributors
+https://github.com/BYVoid/OpenCC
+Licensed under the Apache License, Version 2.0 — full text in data/opencc/LICENSE.

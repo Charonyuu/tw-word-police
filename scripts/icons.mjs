@@ -6,7 +6,9 @@ const b = await chromium.launch({ executablePath: '/Applications/Google Chrome.a
 const p = await b.newPage();
 for (const s of [16, 32, 48, 128]) {
   await p.setViewportSize({ width: s, height: s });
-  await p.setContent(`<body style="margin:0;background:transparent"><div style="width:${s}px;height:${s}px;border-radius:${s * 0.22}px;background:#16202E;color:#fff;display:flex;align-items:center;justify-content:center;font:700 ${Math.round(s * 0.66)}px 'PingFang TC','Noto Sans TC',sans-serif">糾</div></body>`);
+  // 128 是商店圖示：圖案 96x96，四邊各留 16px 透明（商店規格）
+  const a = s === 128 ? 96 : s;
+  await p.setContent(`<body style="margin:0;background:transparent"><div style="margin:${(s - a) / 2}px;width:${a}px;height:${a}px;border-radius:${a * 0.22}px;background:#16202E;color:#fff;display:flex;align-items:center;justify-content:center;font:700 ${Math.round(a * 0.66)}px 'PingFang TC','Noto Sans TC',sans-serif">糾</div></body>`);
   await p.screenshot({ path: new URL(`../icons/${s}.png`, import.meta.url).pathname, omitBackground: true });
 }
 await b.close();

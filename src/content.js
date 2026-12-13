@@ -1,9 +1,10 @@
 // 繁中糾察隊：在 textarea / contenteditable 打字時劃線、建議、一鍵改。全部本機比對，不外傳。
 (() => {
-  if (window.__twwp) return;
-  window.__twwp = true;
+  // 同一頁關掉又打開時會再注入一次：不重建，只重新開始檢查
+  if (window.__twwp) return window.__twwp();
+  window.__twwp = () => { off = false; rescanAll(); };
 
-  const DEFAULTS = { optTw: true, optCn: true, sites: [], words: {} };
+  const DEFAULTS = { optTw: true, optCn: true, words: {} };
   const host = location.hostname;
   let opts = DEFAULTS;
   let find = () => [];
@@ -11,7 +12,8 @@
   const hitsOf = new Map(); // 編輯區 → 命中清單
   const seen = new WeakSet(); // 抓到過東西的編輯區（全部改完顯示勾勾）
   const mirrors = new Map(); // textarea → 劃線用的鏡像 div
-  const enabled = () => !opts.sites.includes(host);
+  let off = false; // popup 在這個網站關掉檢查
+  const enabled = () => !off;
 
   // ---- 找編輯區 ----
   function rootOf(el) {
@@ -287,6 +289,7 @@
     return out;
   }
   chrome.runtime.onMessage.addListener((msg, _s, reply) => {
+    if (msg.type === 'off') { off = true; hideCard(0); rescanAll(); }
     if (msg.type === 'stats') rescanAll();
     if (msg.type === 'fix') { const f = flat()[msg.id]; if (f) { replace(f.root, f.h, f.h.to[0]); scan(f.root); } }
     if (msg.type === 'fixAll') [...hitsOf.keys()].forEach(fixAll);

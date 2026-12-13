@@ -18,7 +18,7 @@
   </section>
   <ul id="list"></ul>
   <div id="empty" class="empty" hidden>這頁都是台灣用語了</div>
-  <div id="off" class="empty muted" hidden>這個網站在白名單，不檢查</div>
+  <div id="off" class="empty muted" hidden>還沒在這個網站開啟<br>打開右上角「本站檢查」，才會檢查這個網站的輸入框</div>
   <div id="na" class="empty muted" hidden>這一頁不能檢查（瀏覽器內建頁面）</div>
   <footer>
     <button id="fixAll" class="primary">整段一鍵改（<span id="count2">0</span>）</button>
@@ -34,9 +34,10 @@
       <label class="opt">簡體字（这、么、质…）<input type="checkbox" id="optCn"></label>
     </section>
     <section>
-      <h2>白名單網站<span class="muted">　這些網站不檢查</span></h2>
+      <h2>開啟的網站<span class="muted">　只檢查這些網站</span></h2>
       <ul id="sites" class="pills"></ul>
-      <form id="addSite" class="add"><label class="sr" for="site">新增網站</label><input id="site" placeholder="例如 docs.google.com"><button>加入</button></form>
+      <p id="noSites" class="muted hint" hidden>還沒有。到要用的網站按工具列的「糾」，打開「本站檢查」。</p>
+      <form id="addSite" class="add"><label class="sr" for="site">新增網站</label><input id="site" placeholder="網域，例如 mail.example.com"><button>加入</button></form>
     </section>
     <section>
       <h2>自訂詞<span class="muted">　蓋過內建詞庫</span></h2>

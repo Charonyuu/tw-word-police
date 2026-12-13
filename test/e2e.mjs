@@ -1,37 +1,22 @@
 // node test/e2e.mjs [--promo]：用 Playwright 載入未封裝的擴充，在本地測試頁打字測劃線、改字、復原、popup、設定
-import { createRequire } from 'module';
-import http from 'http';
-import fs from 'fs';
-import os from 'os';
 import path from 'path';
-const require = createRequire(import.meta.url);
-const { chromium } = require(process.env.PW || `${os.homedir()}/ig-get/node_modules/playwright-core`);
-const ROOT = new URL('..', import.meta.url).pathname;
+import { launch, ROOT } from './launch.mjs';
 const PROMO = process.argv.includes('--promo');
 const ok = (cond, msg) => { if (!cond) throw new Error('✗ ' + msg); console.log('✓ ' + msg); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const server = http.createServer((q, s) => s.end(fs.readFileSync(path.join(ROOT, 'test/page.html')))).listen(0);
-const url = `http://127.0.0.1:${server.address().port}/`;
-// 有品牌的 Google Chrome 新版不吃 --load-extension，用 Playwright 附的 Chromium（找不到再試 Chrome）
-const cache = path.join(os.homedir(), 'Library/Caches/ms-playwright');
-const chromiumDir = fs.readdirSync(cache).filter((d) => /^chromium-\d+$/.test(d)).sort().pop();
-const exe = process.env.CHROME || (chromiumDir && [
-  'chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing',
-  'chrome-mac/Chromium.app/Contents/MacOS/Chromium',
-  'chrome-mac-arm64/Chromium.app/Contents/MacOS/Chromium',
-].map((p) => path.join(cache, chromiumDir, p)).find(fs.existsSync)) || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const ctx = await chromium.launchPersistentContext(fs.mkdtempSync(path.join(os.tmpdir(), 'twwp-')), {
-  executablePath: exe, viewport: { width: 1000, height: 760 }, deviceScaleFactor: 2,
-  args: [`--disable-extensions-except=${ROOT}`, `--load-extension=${ROOT}`],
-});
+const { ctx, sw, extId, url, man, exe, close } = await launch();
 try {
-  let sw = ctx.serviceWorkers()[0] || (await ctx.waitForEvent('serviceworker', { timeout: 10000 }));
-  const extId = sw.url().split('/')[2];
+  ok(!man.content_scripts && !man.host_permissions, 'manifest 沒有固定的網站權限（只在使用者開啟的網站跑）');
   ok(extId, `擴充載入（${path.basename(exe)}）`);
 
   const page = await ctx.newPage();
+  // 沒開啟的網站（localhost 跟 127.0.0.1 是不同網站）：完全不注入
+  await page.goto(url.replace('127.0.0.1', 'localhost'));
+  await page.click('#ta'); await page.keyboard.type('这个视频'); await sleep(800);
+  ok(!(await page.$('twwp-ui')) && !(await page.$('.twwp-mirror')), '沒開啟的網站不注入、不劃線');
   await page.goto(url);
+  await page.waitForSelector('twwp-ui', { state: 'attached', timeout: 5000 });
   const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
   const shadow = (sel) => page.locator('twwp-ui').locator(sel);
 
@@ -100,7 +85,7 @@ try {
   const pop = await ctx.newPage();
   await pop.setViewportSize({ width: 360, height: 600 });
   await pop.goto(`chrome-extension://${extId}/src/popup.html`);
-  await pop.evaluate((id) => { tab = { id }; return refresh(); }, testTab); // 真的 popup 是抓目前分頁；測試時直接指定
+  await pop.evaluate((id) => { tab = { id }; site = 'http://127.0.0.1/*'; return refresh(); }, testTab); // 真的 popup 是抓目前分頁；測試時直接指定
   await sleep(300);
   const n = Number(await pop.textContent('#count'));
   ok(n >= 8, `popup 統計這頁 ${n} 個（中國用語 ${await pop.textContent('#nTw')}、簡體 ${await pop.textContent('#nCn')}）`);
@@ -126,12 +111,14 @@ try {
   await page.click('#ta'); await page.keyboard.type('他的英文水平不錯');
   await sleep(500);
   ok((await page.$$eval('.twwp-mirror span', (s) => s.map((x) => x.textContent))).includes('水平'), '自訂詞馬上生效');
-  await sw.evaluate(() => chrome.storage.sync.set({ sites: ['127.0.0.1'] }));
+  ok((await pop.textContent('#sites')).includes('127.0.0.1'), '設定列出開啟的網站 127.0.0.1');
+  await pop.evaluate((id) => chrome.tabs.sendMessage(id, { type: 'off' }, { frameId: 0 }), testTab); // popup 關掉本站檢查時送的訊息
   await sleep(500);
-  ok((await page.$$('.twwp-mirror')).length === 0 && !(await shadow('.badge').isVisible()), '白名單網站：底線和徽章都清掉');
-  await sw.evaluate(() => chrome.storage.sync.set({ sites: [] }));
+  ok((await page.$$('.twwp-mirror')).length === 0 && !(await shadow('.badge').isVisible()), '關掉本站檢查：底線和徽章都清掉');
+  await sw.evaluate((id) => chrome.scripting.executeScript({ target: { tabId: id, allFrames: true }, files: ['src/dict.js', 'src/matcher.js', 'src/content.js'] }), testTab);
+  await sleep(500);
+  ok((await page.$$('.twwp-mirror')).length === 1 && (await page.$$('twwp-ui')).length === 1, '同一頁再打開：重新劃線，介面不重複');
   console.log('\n全部通過');
 } finally {
-  await ctx.close();
-  server.close();
+  await close();
 }
